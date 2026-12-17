@@ -36,7 +36,8 @@ function set_up {
 	export _CURRENT_JAVA_HOME=${JAVA_HOME}
 	export _CURRENT_JAVA_OPTS=${JAVA_OPTS}
 	export _CURRENT_PATH=${PATH}
-	export _JDK_PARAMETERS_17=$(echo "${JAVA_OPTS}" | sed --expression "s/-XX:MaxPermSize=[^ ]*//g")
+	export _JDK_PARAMETERS_17_0_18=$(echo "${JAVA_OPTS}" | sed --expression "s/-XX:MaxPermSize=[^ ]*//g")
+	export _JDK_PARAMETERS_17_0_2="${_JDK_PARAMETERS_17_0_18} -XX:-UseContainerSupport"
 	export _JDK_PARAMETERS_21=$(echo "${JAVA_OPTS}" | sed --expression "s/-XX:MaxPermSize=[^ ]*//g")
 	export _JDK_PARAMETERS_8=${JAVA_OPTS}
 	export _TEST_JDK_DIR="test-dependencies/test_jdk"
@@ -66,7 +67,8 @@ function tear_down {
 	unset _CURRENT_JAVA_HOME
 	unset _CURRENT_JAVA_OPTS
 	unset _CURRENT_PATH
-	unset _JDK_PARAMETERS_17
+	unset _JDK_PARAMETERS_17_0_18
+	unset _JDK_PARAMETERS_17_0_2
 	unset _JDK_PARAMETERS_21
 	unset _JDK_PARAMETERS_8
 	unset _TEST_JDK_DIR
@@ -125,25 +127,25 @@ function test_jdk_set_jdk_version_and_parameters {
 	LIFERAY_RELEASE_TEST_ALTERNATIVE_PATH="${_TEST_JDK_DIR}/alternative_jdk"
 	LIFERAY_RELEASE_TEST_DEFAULT_PATH="${_TEST_JDK_DIR}/default_jdk"
 
-	_test_jdk_set_jdk_version_and_parameters "2024.q1.26-lts" "zulu-17.0.18+8" "${_JDK_PARAMETERS_17}"
-	_test_jdk_set_jdk_version_and_parameters "2024.q1.27-lts" "zulu-17.0.18+8" "${_JDK_PARAMETERS_17}"
+	_test_jdk_set_jdk_version_and_parameters "2024.q1.26-lts" "zulu-17.0.18+8" "${_JDK_PARAMETERS_17_0_18}"
+	_test_jdk_set_jdk_version_and_parameters "2024.q1.27-lts" "zulu-17.0.18+8" "${_JDK_PARAMETERS_17_0_18}"
 	_test_jdk_set_jdk_version_and_parameters "2024.q2.0" "zulu-8.0.502" "${_JDK_PARAMETERS_8}"
 	_test_jdk_set_jdk_version_and_parameters "2024.q3.0" "zulu-8.0.502" "${_JDK_PARAMETERS_8}"
-	_test_jdk_set_jdk_version_and_parameters "2025.q1.0-lts" "openjdk-17.0.2" "${_JDK_PARAMETERS_17}"
-	_test_jdk_set_jdk_version_and_parameters "2025.q1.23-lts" "zulu-17.0.18+8" "${_JDK_PARAMETERS_17}"
-	_test_jdk_set_jdk_version_and_parameters "2025.q1.24-lts" "zulu-17.0.18+8" "${_JDK_PARAMETERS_17}"
-	_test_jdk_set_jdk_version_and_parameters "2026.q1.3-lts" "openjdk-17.0.2" "${_JDK_PARAMETERS_17}"
-	_test_jdk_set_jdk_version_and_parameters "2026.q1.4-lts" "zulu-17.0.18+8" "${_JDK_PARAMETERS_17}"
-	_test_jdk_set_jdk_version_and_parameters "2026.q2.0" "zulu-17.0.18+8" "${_JDK_PARAMETERS_17}"
-	_test_jdk_set_jdk_version_and_parameters "2026.q3.0" "zulu-17.0.18+8" "${_JDK_PARAMETERS_17}"
+	_test_jdk_set_jdk_version_and_parameters "2025.q1.0-lts" "openjdk-17.0.2" "${_JDK_PARAMETERS_17_0_2}"
+	_test_jdk_set_jdk_version_and_parameters "2025.q1.23-lts" "zulu-17.0.18+8" "${_JDK_PARAMETERS_17_0_18}"
+	_test_jdk_set_jdk_version_and_parameters "2025.q1.24-lts" "zulu-17.0.18+8" "${_JDK_PARAMETERS_17_0_18}"
+	_test_jdk_set_jdk_version_and_parameters "2026.q1.3-lts" "openjdk-17.0.2" "${_JDK_PARAMETERS_17_0_2}"
+	_test_jdk_set_jdk_version_and_parameters "2026.q1.4-lts" "zulu-17.0.18+8" "${_JDK_PARAMETERS_17_0_18}"
+	_test_jdk_set_jdk_version_and_parameters "2026.q2.0" "zulu-17.0.18+8" "${_JDK_PARAMETERS_17_0_18}"
+	_test_jdk_set_jdk_version_and_parameters "2026.q3.0" "zulu-17.0.18+8" "${_JDK_PARAMETERS_17_0_18}"
 	_test_jdk_set_jdk_version_and_parameters "2026.q4.0" "openjdk-21.0.2" "${_JDK_PARAMETERS_21}"
 	_test_jdk_set_jdk_version_and_parameters "2026.q4.0-cms" "openjdk-21.0.2" "${_JDK_PARAMETERS_21}"
 	_test_jdk_set_jdk_version_and_parameters "2026.q4.5" "openjdk-21.0.2" "${_JDK_PARAMETERS_21}"
 	_test_jdk_set_jdk_version_and_parameters "2027.q1.0-lts" "openjdk-21.0.2" "${_JDK_PARAMETERS_21}"
 	_test_jdk_set_jdk_version_and_parameters "7.3.10-u36" "zulu-8.0.502" "${_JDK_PARAMETERS_8}"
 	_test_jdk_set_jdk_version_and_parameters "7.4.13-u131" "zulu-8.0.502" "${_JDK_PARAMETERS_8}"
-	_test_jdk_set_jdk_version_and_parameters "7.4.13-u132" "openjdk-17.0.2" "${_JDK_PARAMETERS_17}"
-	_test_jdk_set_jdk_version_and_parameters "7.4.13-u153" "openjdk-17.0.2" "${_JDK_PARAMETERS_17}"
+	_test_jdk_set_jdk_version_and_parameters "7.4.13-u132" "openjdk-17.0.2" "${_JDK_PARAMETERS_17_0_2}"
+	_test_jdk_set_jdk_version_and_parameters "7.4.13-u153" "openjdk-17.0.2" "${_JDK_PARAMETERS_17_0_2}"
 	_test_jdk_set_jdk_version_and_parameters "7.4.13-u154" "openjdk-21.0.2" "${_JDK_PARAMETERS_21}"
 	_test_jdk_set_jdk_version_and_parameters "7.4.13-u154-cms" "openjdk-21.0.2" "${_JDK_PARAMETERS_21}"
 }
