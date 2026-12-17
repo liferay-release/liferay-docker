@@ -76,6 +76,11 @@ function set_jdk_version_and_parameters {
 		JAVA_OPTS=$(echo "${JAVA_OPTS}" | sed --expression "s/-XX:MaxPermSize=[^ ]*//g")
 	fi
 
+	if [ "${jdk_version}" == "openjdk-17.0.2" ]
+	then
+		JAVA_OPTS="${JAVA_OPTS} -XX:-UseContainerSupport"
+	fi
+
 	export JAVA_OPTS
 
 	export PATH="${JAVA_HOME}/bin:${PATH}"
