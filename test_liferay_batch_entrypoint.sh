@@ -18,6 +18,10 @@ function main {
 	test_liferay_batch_entrypoint_reports_unparseable_poll_response
 	test_liferay_batch_entrypoint_requires_oauth_app_erc
 	test_liferay_batch_entrypoint_retries_transient_poll_failure
+	test_liferay_batch_entrypoint_site_initializer_reports_server_error
+	test_liferay_batch_entrypoint_site_initializer_substitutes_external_reference_code
+	test_liferay_batch_entrypoint_site_initializer_uses_headless_site
+	test_liferay_batch_entrypoint_site_initializer_uses_href
 }
 
 function set_up {
@@ -35,11 +39,20 @@ function set_up {
 
 	echo "{\"configuration\": {\"className\": \"Foo\", \"parameters\": {\"createStrategy\": \"UPSERT\"}}, \"items\": [{\"name\": \"x\"}]}" > "${_TEST_FIXTURE_DIR}/batch/00-test.batch-engine-data.json"
 
+	mkdir --parents "${_TEST_FIXTURE_DIR}/site-initializer"
+
+	echo "{\"externalReferenceCode\": \"SITE-1\", \"name\": \"Site 1\"}" > "${_TEST_FIXTURE_DIR}/site-initializer/site-initializer.json"
+
+	touch "${_TEST_FIXTURE_DIR}/site-initializer/site-initializer.zip"
+
 	touch "${_TEST_FIXTURE_DIR}/poll_count"
 	touch "${_TEST_FIXTURE_DIR}/post_url"
+	touch "${_TEST_FIXTURE_DIR}/site_initializer_urls"
 
 	_write_curl_stub
 
+	export _TEST_ADMIN_SITE_BODY="{\"id\": 1}"
+	export _TEST_ADMIN_SITE_HTTP_STATUS="200"
 	export _TEST_POLL_BODY="{\"executeStatus\": \"COMPLETED\", \"failedItems\": []}"
 	export _TEST_POLL_COUNT_FILE="${_TEST_FIXTURE_DIR}/poll_count"
 	export _TEST_POLL_HTTP_STATUS="200"
@@ -48,6 +61,9 @@ function set_up {
 	export _TEST_POST_BODY="{\"externalReferenceCode\": \"ERC-1\"}"
 	export _TEST_POST_HTTP_STATUS="200"
 	export _TEST_POST_URL_FILE="${_TEST_FIXTURE_DIR}/post_url"
+	export _TEST_SITE_BODY="{\"id\": 1}"
+	export _TEST_SITE_HTTP_STATUS="200"
+	export _TEST_SITE_INITIALIZER_URLS_FILE="${_TEST_FIXTURE_DIR}/site_initializer_urls"
 	export _TEST_TOKEN_BODY="{\"access_token\": \"token\", \"expires_in\": 600}"
 	export _TEST_TOKEN_HTTP_STATUS="200"
 }
@@ -57,6 +73,8 @@ function tear_down {
 
 	rm --force --recursive "${_TEST_FIXTURE_DIR}"
 
+	unset _TEST_ADMIN_SITE_BODY
+	unset _TEST_ADMIN_SITE_HTTP_STATUS
 	unset _TEST_ENTRYPOINT_EXIT_CODE
 	unset _TEST_ENTRYPOINT_OUTPUT
 	unset _TEST_FIXTURE_DIR
@@ -68,6 +86,11 @@ function tear_down {
 	unset _TEST_POST_BODY
 	unset _TEST_POST_HTTP_STATUS
 	unset _TEST_POST_URL_FILE
+	unset _TEST_SITE_BODY
+	unset _TEST_SITE_HTTP_STATUS
+	unset _TEST_SITE_INITIALIZER_DIR
+	unset _TEST_SITE_INITIALIZER_HREF
+	unset _TEST_SITE_INITIALIZER_URLS_FILE
 	unset _TEST_TOKEN_BODY
 	unset _TEST_TOKEN_HTTP_STATUS
 }
@@ -300,6 +323,66 @@ function test_liferay_batch_entrypoint_retries_transient_poll_failure {
 	tear_down
 }
 
+function test_liferay_batch_entrypoint_site_initializer_reports_server_error {
+	set_up
+
+	export _TEST_ADMIN_SITE_HTTP_STATUS="500"
+
+	_TEST_ENTRYPOINT_OUTPUT=$(_TEST_SITE_INITIALIZER_HREF="/o/headless-admin-site/v1.0/sites/{siteExternalReferenceCode}/site-initializer" _TEST_SITE_INITIALIZER_DIR="${_TEST_FIXTURE_DIR}/site-initializer" _run_entrypoint)
+
+	_TEST_ENTRYPOINT_EXIT_CODE=${?}
+
+	assert_equals \
+		"$(_site_initializer_urls)" "/o/headless-admin-site/v1.0/sites/SITE-1/site-initializer" \
+		"${_TEST_ENTRYPOINT_EXIT_CODE}" "1"
+
+	tear_down
+}
+
+function test_liferay_batch_entrypoint_site_initializer_substitutes_external_reference_code {
+	set_up
+
+	echo "{\"externalReferenceCode\": \"SITE&1\", \"name\": \"Site 1\"}" > "${_TEST_FIXTURE_DIR}/site-initializer/site-initializer.json"
+
+	_TEST_ENTRYPOINT_OUTPUT=$(_TEST_SITE_INITIALIZER_HREF="/o/headless-admin-site/v1.0/sites/{siteExternalReferenceCode}/site-initializer" _TEST_SITE_INITIALIZER_DIR="${_TEST_FIXTURE_DIR}/site-initializer" _run_entrypoint)
+
+	_TEST_ENTRYPOINT_EXIT_CODE=${?}
+
+	assert_equals \
+		"$(_site_initializer_urls)" "/o/headless-admin-site/v1.0/sites/SITE&1/site-initializer" \
+		"${_TEST_ENTRYPOINT_EXIT_CODE}" "0"
+
+	tear_down
+}
+
+function test_liferay_batch_entrypoint_site_initializer_uses_headless_site {
+	set_up
+
+	_TEST_ENTRYPOINT_OUTPUT=$(_TEST_SITE_INITIALIZER_DIR="${_TEST_FIXTURE_DIR}/site-initializer" _run_entrypoint)
+
+	_TEST_ENTRYPOINT_EXIT_CODE=${?}
+
+	assert_equals \
+		"$(_site_initializer_urls)" "/o/headless-site/v1.0/sites/by-external-reference-code/SITE-1" \
+		"${_TEST_ENTRYPOINT_EXIT_CODE}" "0"
+
+	tear_down
+}
+
+function test_liferay_batch_entrypoint_site_initializer_uses_href {
+	set_up
+
+	_TEST_ENTRYPOINT_OUTPUT=$(_TEST_SITE_INITIALIZER_HREF="/o/headless-admin-site/v1.0/sites/{siteExternalReferenceCode}/site-initializer" _TEST_SITE_INITIALIZER_DIR="${_TEST_FIXTURE_DIR}/site-initializer" _run_entrypoint)
+
+	_TEST_ENTRYPOINT_EXIT_CODE=${?}
+
+	assert_equals \
+		"$(_site_initializer_urls)" "/o/headless-admin-site/v1.0/sites/SITE-1/site-initializer" \
+		"${_TEST_ENTRYPOINT_EXIT_CODE}" "0"
+
+	tear_down
+}
+
 function _output_contains {
 	if [[ "${_TEST_ENTRYPOINT_OUTPUT}" == *"${1}"* ]]
 	then
@@ -337,10 +420,15 @@ function _run_entrypoint {
 	TMPDIR="${_TEST_FIXTURE_DIR}/tmp" \
 	LIFERAY_BATCH_DIR="${_TEST_FIXTURE_DIR}/batch" \
 	LIFERAY_BATCH_OAUTH_APP_ERC="${LIFERAY_BATCH_OAUTH_APP_ERC-test}" \
-	LIFERAY_BATCH_SITE_INITIALIZER_DIR="${_TEST_FIXTURE_DIR}/no-site-initializer" \
+	LIFERAY_BATCH_SITE_INITIALIZER_DIR="${_TEST_SITE_INITIALIZER_DIR-${_TEST_FIXTURE_DIR}/no-site-initializer}" \
+	LIFERAY_BATCH_SITE_INITIALIZER_HREF="${_TEST_SITE_INITIALIZER_HREF-}" \
 	LIFERAY_ROUTES_CLIENT_EXTENSION="${_TEST_FIXTURE_DIR}/lxc/ext-init-metadata" \
 	LIFERAY_ROUTES_DXP="${_TEST_FIXTURE_DIR}/lxc/dxp-metadata" \
 		bash ./templates/batch/resources/usr/local/bin/liferay_batch_entrypoint.sh 2>&1
+}
+
+function _site_initializer_urls {
+	sed --expression "s|^http://localhost||" "${_TEST_FIXTURE_DIR}/site_initializer_urls" | xargs
 }
 
 function _test_liferay_batch_entrypoint_forwards_configuration {
@@ -383,6 +471,18 @@ function _write_curl_stub {
 		then
 			echo "\${_TEST_TOKEN_BODY}"
 			echo "\${_TEST_TOKEN_HTTP_STATUS}"
+		elif [[ "\${url}" == */o/headless-admin-site/* ]]
+		then
+			echo "\${url}" >> "\${_TEST_SITE_INITIALIZER_URLS_FILE}"
+
+			echo "\${_TEST_ADMIN_SITE_BODY}"
+			echo "\${_TEST_ADMIN_SITE_HTTP_STATUS}"
+		elif [[ "\${url}" == */o/headless-site/* ]]
+		then
+			echo "\${url}" >> "\${_TEST_SITE_INITIALIZER_URLS_FILE}"
+
+			echo "\${_TEST_SITE_BODY}"
+			echo "\${_TEST_SITE_HTTP_STATUS}"
 		elif [[ "\${url}" == */by-external-reference-code/* ]]
 		then
 			echo "poll" >> "\${_TEST_POLL_COUNT_FILE}"

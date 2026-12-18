@@ -158,27 +158,34 @@ function process_site_initializer {
 
 	log "Processing: ${LIFERAY_BATCH_SITE_INITIALIZER_DIR}/site-initializer.json"
 
-	local href="/o/headless-site/v1.0/sites/by-external-reference-code/"
-
-	log "HREF: ${href}"
-
 	local site=$(jq --raw-output '.' "${LIFERAY_BATCH_SITE_INITIALIZER_DIR}/site-initializer.json")
 
 	log "Site: ${site}"
 
 	local external_reference_code=$(jq --raw-output ".externalReferenceCode" <<< "${site}")
 
+	local href="/o/headless-site/v1.0/sites/by-external-reference-code/{siteExternalReferenceCode}"
+
+	if [ -n "${LIFERAY_BATCH_SITE_INITIALIZER_HREF}" ]
+	then
+		href="${LIFERAY_BATCH_SITE_INITIALIZER_HREF}"
+	fi
+
+	href="${href//\{siteExternalReferenceCode\}/"${external_reference_code}"}"
+
+	log "HREF: ${href}"
+
 	if ! execute_curl \
 			--form "file=@${LIFERAY_BATCH_SITE_INITIALIZER_DIR}/site-initializer.zip;type=application/zip" \
-			--form "site=${site}" \
+			--form-string "site=${site}" \
 			--header "Accept: application/json" \
 			--header "Authorization: Bearer ${LIFERAY_BATCH_OAUTH2_ACCESS_TOKEN}" \
 			--header "Content-Type: multipart/form-data" \
 			--request PUT \
 			${LIFERAY_BATCH_CURL_OPTIONS} \
-			"${LIFERAY_BATCH_DXP_URL}${href}${external_reference_code}"
+			"${LIFERAY_BATCH_DXP_URL}${href}"
 	then
-		log "PUT ${LIFERAY_BATCH_DXP_URL}${href}${external_reference_code} errored with HTTP status ${LIFERAY_BATCH_HTTP_STATUS}. ${LIFERAY_BATCH_HTTP_BODY}" ERROR
+		log "PUT ${LIFERAY_BATCH_DXP_URL}${href} errored with HTTP status ${LIFERAY_BATCH_HTTP_STATUS}. ${LIFERAY_BATCH_HTTP_BODY}" ERROR
 
 		return 1
 	fi
